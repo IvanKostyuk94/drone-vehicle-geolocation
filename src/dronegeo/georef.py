@@ -1,20 +1,17 @@
 import os
+from pathlib import Path
 
 import cv2
 import numpy as np
 
-from dronegeo.config import load_config
 
-cfg = load_config()
-
-
-def get_global_point() -> list[tuple]:
+def get_global_point(master_frames_dir: Path) -> list[tuple]:
     """SIFT keypoints and descriptors of all master frames (half size).
 
     Returns a list of (keypoints, descriptors, intersection letter).
     """
     detector = cv2.SIFT_create(nfeatures=4000)
-    ref_base = cfg["paths"]["master_frames"]
+    ref_base = Path(master_frames_dir)
     refs = []
     for ref_path in sorted(ref_base.glob("*.png")):
         ref = cv2.imread(str(ref_path))

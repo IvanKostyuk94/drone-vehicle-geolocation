@@ -11,7 +11,7 @@ cfg = load_config()
 def find_best_matches() -> None:
     """Write image, best letter and inlier counts of every frame to
     paths.matches_csv."""
-    refs = get_global_point()
+    refs = get_global_point(cfg["paths"]["master_frames"])
     img_base = cfg["paths"]["images"]
     best_matches = []
     for i, img_path in enumerate(sorted(img_base.glob("*.jpg"))):
