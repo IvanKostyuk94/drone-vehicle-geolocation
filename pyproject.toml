@@ -7,6 +7,16 @@ name = "dronegeo"
 version = "0.1.0"
 description = "Vehicle detection and georeferencing from high-altitude drone imagery"
 requires-python = ">=3.10"
+dependencies = [
+    "torch>=2.4",
+    "torchvision>=0.19",
+    "opencv-python>=4.8",
+    "numpy>=1.26",
+    "pandas>=2.1",
+    "pyyaml>=6.0",
+    "tqdm>=4.66",
+    "requests>=2.31",
+]
 
 [tool.setuptools.packages.find]
 where = ["src"]
