@@ -66,23 +66,32 @@ def find_best_match(
     return (best, int(max_val), int(second_val))
 
 
-def frame_to_master(
-    img_path: str, master_path: str
-) -> tuple[np.ndarray | None, int]:
-    """Homography from frame pixels to master-frame pixels (full size).
+def master_features(master_path: str) -> tuple:
+    """SIFT keypoints and descriptors of one master frame (half size).
 
-    Returns (H [3, 3], number of RANSAC inliers), or (None, 0) if fewer than
-    4 matches are found.
+    Returns (keypoints, descriptors).
     """
     detector = cv2.SIFT_create(nfeatures=4000)
-    img = cv2.imread(str(img_path))
-    img = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
-    img = cv2.resize(img, None, fx=0.5, fy=0.5, interpolation=cv2.INTER_AREA)
-    img_keys, img_finger = detector.detectAndCompute(img, None)
     ref = cv2.imread(str(master_path))
     ref = cv2.cvtColor(ref, cv2.COLOR_BGR2GRAY)
     ref = cv2.resize(ref, None, fx=0.5, fy=0.5, interpolation=cv2.INTER_AREA)
     ref_keys, ref_finger = detector.detectAndCompute(ref, None)
+    return ref_keys, ref_finger
+
+
+def image_to_master(
+    img: np.ndarray, ref_keys: tuple, ref_finger: np.ndarray
+) -> tuple[np.ndarray | None, int]:
+    """Homography from image pixels to master-frame pixels (full size).
+
+    img: BGR image array; ref_keys, ref_finger: from master_features.
+    Returns (H [3, 3], number of RANSAC inliers), or (None, 0) if no
+    homography is found.
+    """
+    detector = cv2.SIFT_create(nfeatures=4000)
+    img = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+    img = cv2.resize(img, None, fx=0.5, fy=0.5, interpolation=cv2.INTER_AREA)
+    img_keys, img_finger = detector.detectAndCompute(img, None)
     sim = cv2.BFMatcher().knnMatch(img_finger, ref_finger, k=2)
     new_sim = []
     for p1, p2 in sim:
@@ -96,9 +105,24 @@ def frame_to_master(
         photo_pos[i, :] = img_keys[p.queryIdx].pt
         ref_pos[i, :] = ref_keys[p.trainIdx].pt
     mapping, mask = cv2.findHomography(photo_pos, ref_pos, cv2.RANSAC, 5.0)
+    if mapping is None:
+        return None, 0
     S = np.diag((0.5, 0.5, 1))
     S_inv = np.diag((2, 2, 1))
     return S_inv @ mapping @ S, int(mask.sum())
+
+
+def frame_to_master(
+    img_path: str, master_path: str
+) -> tuple[np.ndarray | None, int]:
+    """Homography from frame pixels to master-frame pixels (full size).
+
+    Reads both images from disk. Returns (H [3, 3], number of RANSAC
+    inliers), or (None, 0) if no homography is found.
+    """
+    img = cv2.imread(str(img_path))
+    ref_keys, ref_finger = master_features(master_path)
+    return image_to_master(img, ref_keys, ref_finger)
 
 
 def read_master_homography(path: str) -> np.ndarray:
